@@ -1,12 +1,16 @@
-version: '3.8'
 services:
   db:
     image: postgres:15
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: admin123
-      POSTGRES_DB: NewScholarSphere
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pass123}
+      POSTGRES_DB: ${POSTGRES_DB:-NewScholarSphere}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-NewScholarSphere}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     ports:
       - "5432:5432"
     volumes:
@@ -17,12 +21,13 @@ services:
     volumes:
       - .:/app
     environment:
-      DATABASE_URL: postgresql://postgres:admin123@db:5432/NewScholarSphere
-      CORS_ALLOW_ORIGINS: "http://localhost:5175,https://firmamental-unicameral-kane.ngrok-free.dev"
-      DB_AUTO_CREATE: "false"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-pass123}@db:5432/${POSTGRES_DB:-NewScholarSphere}
+      CORS_ALLOW_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5175,https://firmamental-unicameral-kane.ngrok-free.dev"
+      DB_AUTO_CREATE: "true"
     ports:
       - "8000:8000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 volumes:
   pgdata:
